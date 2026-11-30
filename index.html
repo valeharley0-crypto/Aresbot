@@ -351,7 +351,7 @@ html body.ds .bt-bar i{display:block;height:100%;width:0;background:var(--ind);b
         <button type="button" class="btn" id="sc_stop" style="margin-top:10px;width:100%;color:var(--bear)">Arrêt d’urgence (tout fermer)</button>
       </div>
       <div class="card" style="margin-top:14px">
-        <div class="card-title">Réglages <small style="font-weight:400;color:var(--muted)">· 3 trades par jour maximum</small></div>
+        <div class="card-title">Réglages <small style="font-weight:400;color:var(--muted)">· 2 trades par jour maximum</small></div>
         <div class="rk-grid">
           <label>RR (1:x)<input type="number" id="c_rr" step="0.5" min="1"></label>
           <label>Risque par trade (%)<input type="number" id="c_rb" step="0.1"></label>
@@ -362,7 +362,7 @@ html body.ds .bt-bar i{display:block;height:100%;width:0;background:var(--ind);b
         <div class="sc-info">Lot automatique selon le setup (risque % ÷ distance du SL). Avec un petit capital, si le lot minimal du broker dépasse ce risque, le robot prend quand même le trade avec le lot minimal et affiche le risque réel.</div>
       </div>
       <div class="card" style="margin-top:14px" id="bt_card">
-        <div class="card-title">Backtest <small style="font-weight:400;color:var(--muted)">· données M1 réelles du broker · 3 trades/jour max</small></div>
+        <div class="card-title">Backtest <small style="font-weight:400;color:var(--muted)">· données M1 réelles du broker · 2 trades/jour max</small></div>
         <div class="rk-grid"><label>Période<select id="bt_months"><option value="90">90 jours</option><option value="60">60 jours</option><option value="30" selected>30 jours</option><option value="14">14 jours</option><option value="7">7 jours</option></select></label><label>Capital ($)<input type="number" id="bt_cap" value="1000" step="10"></label><label>Risque / trade (%)<input type="number" id="bt_risk" value="1" step="0.1"></label></div>
         <button type="button" class="btn primary" id="bt_run" style="margin-top:12px;width:100%">Lancer le backtest</button>
         <div class="bt-bar"><i id="bt_bar"></i></div>
@@ -397,7 +397,7 @@ html body.ds .bt-bar i{display:block;height:100%;width:0;background:var(--ind);b
   <!-- ===== COMPTE ===== -->
   <div id="panelAccount" style="display:none"><div id="cmptBody"><div class="card" style="padding:14px;color:var(--muted)">Chargement du compte…</div></div></div>
 
-  <p class="footer-note">Scalp Bot · cassure M5 + OB M5 · confirmation M1 · SL 50–100 pips · 2 positions (TP1 50 % + TP2 RR fixe) · risque par position · BE après TP1 · 3 trades/jour max.<br>Aucun profit n’est garanti. Tester d’abord sur un compte DEMO.</p>
+  <p class="footer-note">Scalp Bot · cassure M5 + OB M5 · confirmation M1 · SL 50–100 pips · 2 positions (TP1 50 % + TP2 RR fixe) · risque par position · BE après TP1 · 2 trades/jour max.<br>Aucun profit n’est garanti. Tester d’abord sur un compte DEMO.</p>
 </main>
 </div>
 
@@ -461,7 +461,7 @@ function levelCard(p) {
   var body = t ? '<div class="st-lv"><div>Entrée<b>' + px(t.entry) + '</b></div><div>SL<b>' + px(t.sl) + '</b></div><div>TP1 (50 %)<b>' + px(t.tp1) + '</b></div><div>TP2 (1:' + t.rr + ')<b>' + px(t.tp) + '</b></div><div>Lot (2 × ' + t.legLots + ')<b>' + t.lots + '</b></div><div>Risque / position<b>' + f(t.realRiskPct, 1) + ' %</b></div></div>'
     + (t.minLotForced ? '<div class="warnbox">Lot minimal du broker : le risque réel par position (' + f(t.realRiskPct, 1) + ' %) dépasse le risque prévu (' + t.riskPct + ' %). Risque total : ' + f(t.risk$) + ' $.</div>' : '')
     + '<button type="button" class="btn" data-cancel="' + esc(p.symbol) + '" style="margin-top:8px;color:var(--bear)">' + (p.phase === 'PENDING' ? 'Annuler les ordres' : 'Fermer les 2 positions') + '</button>' : '';
-  return '<div class="card st-bk" style="margin-bottom:10px"><div class="st-head"><span class="st-sym">' + esc(PN[p.symbol] || p.symbol) + ' ' + (t ? tag(t.dir) + ' <small class="st-mu">' + esc(t.type) + '</small> ' : '') + '<span class="st-tag ' + stc + '">' + esc(p.state) + '</span></span></div><div class="sc-info" style="margin-top:4px">' + esc(p.info) + (p.broker ? ' · ' + esc(p.broker) : '') + ' · ' + p.today + '/3 trades aujourd’hui</div>' + body + '</div>';
+  return '<div class="card st-bk" style="margin-bottom:10px"><div class="st-head"><span class="st-sym">' + esc(PN[p.symbol] || p.symbol) + ' ' + (t ? tag(t.dir) + ' <small class="st-mu">' + esc(t.type) + '</small> ' : '') + '<span class="st-tag ' + stc + '">' + esc(p.state) + '</span></span></div><div class="sc-info" style="margin-top:4px">' + esc(p.info) + (p.broker ? ' · ' + esc(p.broker) : '') + ' · ' + p.today + '/2 trades aujourd’hui</div>' + body + '</div>';
 }
 function setupCard(p) {
   var s = p.setup, h = '<div class="card" style="margin-top:12px"><div class="row-b"><div class="card-title" style="margin:0">' + esc(PN[p.symbol] || p.symbol) + '</div><span class="sc-info" style="margin:0">prix ' + px(p.price) + '</span></div>';
