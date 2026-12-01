@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMC Bot</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg: #070b14;
+    --panel: #0d1321;
+    --panel-2: #131a2b;
+    --line: #1e2a3f;
+    --text: #e8eef8;
+    --muted: #7a8ba3;
+    --cyan: #4f3be8;
+    --cyan-dim: #3f2fd0;
+    --bull: #16a34a;
+    --bear: #e5484d;
+    --warn: #d97706;
+    --radius: 14px;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);}
+*{box-sizing: border-box; margin: 0; padding: 0;}
+html{scroll-padding-top: env(safe-area-inset-top, 0px);}
+body{background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    min-height: 100%;
+    padding-bottom: 40px;}
+header{position: sticky; top: 0; z-index: 50;
+    background: linear-gradient(180deg, #070b14 85%, transparent);
+    border-bottom: 1px solid var(--line);
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 14px;
+    display: flex; flex-wrap: wrap; gap: 16px;
+    align-items: center; justify-content: space-between;}
+.live-badge{display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--muted);
+    background: var(--panel-2); padding: 6px 12px; border-radius: 20px;}
+.live-dot{width: 7px; height: 7px; border-radius: 50%;
+    background: var(--bull); box-shadow: 0 0 0 3px rgba(22,163,74,.2);
+    animation: pulse 2s infinite;}
+.live-dot.off{background: var(--bear); box-shadow: 0 0 0 3px rgba(229,72,77,.2);}
+@keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.5} }
+main{max-width: 1200px; margin: 0 auto; padding: 18px 16px; display: grid; gap: 16px;}
+.card{background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    overflow-x: auto;}
+.card-title{font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .6px;
+    margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;}
+.pill{font-size: 11px; padding: 5px 11px; border-radius: 20px; background: var(--panel-2); color: var(--muted); display:flex; align-items:center; gap:6px;}
+.pill .dot{width:6px; height:6px; border-radius:50%;}
+.pill.open .dot{background: var(--bull);}
+.meta{font-size: 12px; color: var(--muted);}
+.meta b{color: var(--text); font-family: 'JetBrains Mono', monospace;}
+.zone{display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 8px; margin-bottom: 6px; background: var(--panel-2); border-left: 3px solid transparent;}
+.zone.bull{border-left-color: var(--bull);}
+.zone.bear{border-left-color: var(--bear);}
+button.btn{background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 16px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    font-family: inherit; transition: .15s; font-weight: 600;}
+button.btn:hover{border-color: var(--cyan); color: var(--cyan);}
+button.btn.primary{background: linear-gradient(135deg, #4f3be8, #6d5cf0); color: #fff; border: none;}
+button.btn.primary:hover{color: #fff; opacity: .9;}
+button.btn:disabled{opacity: .5; cursor: not-allowed;}
+.month-tab{flex-shrink: 0; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted);
+    padding: 7px 14px; border-radius: 20px; font-size: 12px; cursor: pointer; font-family: inherit; font-weight: 600;}
+.month-tab.active{background: linear-gradient(135deg, #4f3be8, #6d5cf0); color: #fff; border: none;}
+table{width: 100%; border-collapse: collapse; font-size: 12px;}
+th{text-align: left; color: var(--muted); font-weight: 500; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 10px; text-transform: uppercase;}
+td{padding: 8px 6px; border-bottom: 1px solid var(--line); font-family: 'JetBrains Mono', monospace;}
+.footer-note{font-size: 11px; color: var(--muted); text-align: center; margin-top: 20px; line-height: 1.6;}
+.user-bar{display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted);}
+.user-bar b{color: var(--text);}
+button.btn.sm{padding: 5px 10px; font-size: 11px;}
+#aresSidebar3D{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:80;width:58px;padding:10px 7px;border:1px solid rgba(79,59,232,.25);border-radius:18px;background:linear-gradient(145deg,rgba(19,26,43,.96),rgba(7,11,20,.96));box-shadow:8px 12px 28px rgba(0,0,0,.45),inset 1px 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(12px)}
+#aresSidebar3D button{width:42px;height:42px;margin:4px 0;border-radius:13px;border:1px solid var(--line);background:linear-gradient(145deg,#182238,#0b111d);color:var(--text);box-shadow:4px 5px 10px rgba(0,0,0,.4),inset 1px 1px 0 rgba(255,255,255,.06);cursor:pointer}
+#aresSidebar3D button:hover{transform:translateY(-1px);border-color:var(--cyan);color:var(--cyan)}
+@media(max-width:700px){#aresSidebar3D{left:7px;width:50px}
+#aresSidebar3D button{width:36px;height:36px}}
+:root{--bg:#050812; --panel:#0a1020; --panel-2:#0f172a; --panel-3:#121d32;
+  --line:#1b2942; --line-soft:#15223a; --text:#edf4ff; --muted:#8292aa;
+  --cyan:#4f3be8; --cyan-dim:#3f2fd0; --bull:#16a34a; --bear:#e5484d;
+  --warn:#d97706; --radius:16px;}
+body{background:
+    radial-gradient(900px 500px at 50% -180px,rgba(79,59,232,.10),transparent 60%),
+    radial-gradient(700px 450px at 100% 20%,rgba(59,130,246,.07),transparent 55%),
+    var(--bg);}
+header{background:rgba(5,8,18,.88);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(79,59,232,.10);}
+main{max-width:1280px;padding:20px 14px 48px}
+.card{background:linear-gradient(145deg,rgba(10,16,32,.96),rgba(8,14,27,.96));
+  border:1px solid rgba(130,146,170,.13);
+  border-radius:18px;
+  padding:17px;
+  box-shadow:0 12px 35px rgba(0,0,0,.16);}
+.card:hover{border-color:rgba(79,59,232,.18)}
+.card-title{font-size:10px;letter-spacing:.9px;color:#93a4bd}
+.pill{border:1px solid rgba(130,146,170,.10);background:rgba(18,29,50,.75)}
+.zone{background:rgba(18,29,50,.68);border:1px solid rgba(130,146,170,.07);border-left-width:3px}
+button.btn{background:rgba(18,29,50,.8);
+  border-color:rgba(130,146,170,.14);
+  min-height:38px;}
+button.btn.primary{background:linear-gradient(135deg,#06b6d4,#6d5cf0);
+  box-shadow:0 8px 20px rgba(37,99,235,.18);}
+.month-tab{background:rgba(18,29,50,.75);border-color:rgba(130,146,170,.12)}
+table tr:hover td{background:rgba(79,59,232,.025)}
+@media(max-width:700px){header{padding-left:13px;padding-right:13px}
+main{padding:12px 10px 34px;gap:12px}
+.card{padding:13px;border-radius:15px}}
+@keyframes ecgRun{from{transform:translateX(0)}to{transform:translateX(-200px)}}
+@keyframes aresTin{from{opacity:0;transform:translateY(-20px) scale(.95)}to{opacity:1;transform:none}}
+:root{--mainbg:#050812;--acc:#4f3be8;--gold:#e6c46a}
+#appRoot header{position:static!important}
+#appRoot main{max-width:none!important;margin:0 auto!important}
+body{padding-top:78px;padding-left:0}
+#aresSidebar3D{position:fixed;top:0;left:0;right:0;bottom:auto;width:auto;height:auto;transform:none;z-index:80;display:flex;justify-content:center;align-items:center;gap:12px;
+ padding:calc(9px + env(safe-area-inset-top,0px)) 12px 13px;border:0;border-bottom:1px solid rgba(79,59,232,.45);border-radius:0 0 24px 24px;
+ background:linear-gradient(180deg,rgba(5,9,18,.98),rgba(10,18,34,.94));
+ box-shadow:0 12px 30px rgba(0,0,0,.6),0 2px 0 rgba(79,59,232,.55),0 8px 28px rgba(79,59,232,.22);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);perspective:700px}
+#aresSidebar3D button{flex:1 1 0;width:auto;max-width:150px;height:50px;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;
+ border-radius:15px;border:1px solid rgba(79,59,232,.5);background:linear-gradient(180deg,#1d2d4b,#0a1222);color:#bff3ff;
+ font:700 11.5px/1 'Orbitron','Inter',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;
+ transform:rotateX(16deg);transform-origin:50% 100%;
+ box-shadow:0 5px 0 #06243a,0 10px 16px rgba(0,0,0,.55),0 0 14px rgba(79,59,232,.4),inset 0 1px 0 rgba(255,255,255,.2);
+ text-shadow:0 0 8px rgba(79,59,232,.85);transition:transform .18s,box-shadow .18s,color .18s,border-color .18s}
+#aresSidebar3D button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px currentColor)}
+#aresSidebar3D button:hover{transform:rotateX(8deg) translateY(-2px);color:#fff;border-color:#4f3be8}
+#aresSidebar3D button.on{transform:rotateX(0) translateY(4px);color:#fff1bd;border-color:#ffd66b;background:linear-gradient(180deg,#3b2d0c,#17110a);
+ box-shadow:0 1px 0 #6b4e0e,0 0 18px rgba(255,200,80,.7),0 0 36px rgba(255,200,80,.25),inset 0 1px 0 rgba(255,235,170,.45);text-shadow:0 0 10px rgba(255,200,80,.95)}
+#aresSidebar3D button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:700px){#aresSidebar3D{left:0;right:0;width:auto;gap:8px;padding-left:8px;padding-right:8px}
+#aresSidebar3D button{height:46px;font-size:10.5px;gap:6px}}
+@keyframes amSway{from{transform:rotateX(14deg) rotateY(-9deg)}to{transform:rotateX(9deg) rotateY(9deg)}}
+@keyframes amBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes amShadow{0%,100%{transform:scaleX(1);opacity:.28}50%{transform:scaleX(.82);opacity:.15}}
+@keyframes amAnt{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+@keyframes amBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+@keyframes amWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-26deg)}}
+@keyframes amBeat{0%,100%{transform:scale(1)}14%{transform:scale(1.13)}28%{transform:scale(1)}42%{transform:scale(1.07)}56%{transform:scale(1)}}
+@keyframes amEcg{from{stroke-dashoffset:86}to{stroke-dashoffset:0}}
+@keyframes amCandle{0%,100%{transform:scaleY(.62) translateY(3px)}50%{transform:scaleY(1.14) translateY(-3px)}}
+@keyframes amFlip{0%,49.9%{color:#16a34a}50%,100%{color:#e5484d}}
+@keyframes amDash{to{stroke-dashoffset:-22}}
+@keyframes amNeonBeat{0%,100%{transform:scale(1);text-shadow:0 0 4px #fff,0 0 10px #00e5ff,0 0 22px #00e5ff,0 0 42px #00b8ff,0 0 70px #7a5cff}
+ 14%{transform:scale(1.08);text-shadow:0 0 6px #fff,0 0 16px #00f0ff,0 0 34px #00e5ff,0 0 64px #00b8ff,0 0 100px #b04dff}
+ 28%{transform:scale(1)}42%{transform:scale(1.05)}56%{transform:scale(1)}}
+:root{--bg:#060a12;--panel:#0c1322;--panel-2:#111a2e;--line:#1c2a44;--text:#e9eef7;--muted:#8393ad;--cyan:#4f3be8;--gold:#d4af37;--bull:#16a34a;--bear:#ef4444;--warn:#f59e0b;--radius:14px}
+body{background:var(--bg)!important;color:var(--text)}
+main{padding:14px 12px 90px!important;max-width:760px!important}
+#panelGold>section,#panelGold>div,#panelAccount>div,.card{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:0 6px 18px rgba(0,0,0,.35)!important;margin:0 0 14px!important;padding:14px!important}
+#panelGold>section+section,#panelGold>section{margin-bottom:16px!important}
+.card-title{font-size:12px!important;letter-spacing:.14em!important;text-transform:uppercase;color:var(--gold)!important;font-weight:700!important}
+.card-title{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;margin-bottom:12px!important;border-bottom:1px solid var(--line)}
+.btn,.month-tab{border-radius:10px!important;border:1px solid var(--line)!important;background:var(--panel-2)!important;color:var(--text)!important;box-shadow:none!important;font-weight:600;transition:border-color .15s,background .15s}
+.btn.primary,.month-tab.active{background:linear-gradient(180deg,#e2c25a,#b8922a)!important;color:#141006!important;border-color:#d4af37!important}
+.btn:active,.month-tab:active{transform:scale(.97)}
+table{border-collapse:collapse;width:100%}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line)}
+#scalperPanel .sc-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#scalperPanel .sc-title{margin:0;font-size:22px;letter-spacing:.02em}
+#scalperPanel .sc-sub{margin:4px 0 0;font-size:12px;color:var(--muted)}
+#scalperPanel .sc-badge{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(130,146,170,.14);color:var(--muted)}
+#scalperPanel .sc-badge i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+#scalperPanel .sc-badge.on{background:rgba(22,163,74,.14);color:var(--bull)}
+#scalperPanel .sc-badge.on i{background:var(--bull)}
+#scalperPanel .sc-badge.warn{background:rgba(217,119,6,.14);color:#d97706}
+#scalperPanel .sc-badge.warn i{background:#d97706}
+#scalperPanel .sc-big{width:100%;padding:16px;font-size:16px;font-weight:700;border-radius:14px;border:0;cursor:pointer;background:linear-gradient(135deg,#4f3be8,#6d5cf0);color:#fff}
+#scalperPanel .sc-big.on{background:linear-gradient(135deg,#e5484d,#ff6b9d)}
+#scalperPanel .sc-big:disabled{opacity:.55}
+#scalperPanel .sc-info{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5}
+#scalperPanel .sc-msg{font-size:12px;margin-top:8px;min-height:16px;color:var(--muted)}
+#scalperPanel .sc-msg.err{color:var(--bear)}
+.sc-up{color:var(--bull)}
+.sc-dn{color:var(--bear)}
+#bt_card .rk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+#bt_card select{width:100%;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2,transparent);color:var(--text);font-size:14px}
+#bt_card .bt-bar{height:6px;border-radius:9px;background:var(--panel-2,rgba(130,146,170,.15));overflow:hidden;margin-top:10px}
+#bt_card .bt-bar i{display:block;height:100%;width:0;background:var(--bull)}
+#scTradeLive .st-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+#scTradeLive .st-kpi{background:var(--panel-2,rgba(130,146,170,.08));border-radius:12px;padding:12px}
+#scTradeLive .st-kpi span{display:block;font-size:11px;color:var(--muted)}
+#scTradeLive .st-kpi b{font-size:19px;font-family:'JetBrains Mono',monospace}
+#scTradeLive .st-bk{margin-top:12px}
+#scTradeLive .sc-info{font-size:12px;color:var(--muted);line-height:1.5}
+#scTradeLive .st-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;flex-wrap:wrap}
+#scTradeLive .st-sym{display:flex;align-items:center;gap:10px;font-size:16px}
+#scTradeLive .st-live{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--bull);background:rgba(22,163,74,.12);padding:3px 9px;border-radius:999px}
+#scTradeLive .st-live i{width:8px;height:8px;border-radius:50%;background:var(--bull);animation:stPulse 1.2s infinite}
+#scTradeLive .st-live.off{color:var(--muted);background:rgba(130,146,170,.14)}
+#scTradeLive .st-live.off i{background:var(--muted);animation:none}
+@keyframes stPulse{0%{box-shadow:0 0 0 0 rgba(22,163,74,.6)}70%{box-shadow:0 0 0 7px rgba(22,163,74,0)}100%{box-shadow:0 0 0 0 rgba(22,163,74,0)}}
+@keyframes stFlashUp{0%{background:rgba(22,163,74,.38)}100%{background:transparent}}
+@keyframes stFlashDn{0%{background:rgba(229,72,77,.38)}100%{background:transparent}}
+#scTradeLive table{width:100%;border-collapse:collapse;font-size:12px}
+#scTradeLive th,#scTradeLive td{padding:7px 6px;text-align:left;border-bottom:1px solid rgba(130,146,170,.14)}
+#scTradeLive td.r,#scTradeLive th.r{text-align:right;font-family:'JetBrains Mono',monospace}
+#scTradeLive .st-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px}
+#scTradeLive .st-tag.b{background:rgba(22,163,74,.14);color:var(--bull)}
+#scTradeLive .st-tag.s{background:rgba(229,72,77,.14);color:var(--bear)}
+#scTradeLive .zt{width:100%;border-collapse:collapse;font-size:12px;min-width:660px}
+#scTradeLive .zt th,#scTradeLive .zt td{padding:7px 6px;text-align:left;border-bottom:1px solid rgba(130,146,170,.14);white-space:nowrap}
+#scTradeLive .zt td.r,#scTradeLive .zt th.r{text-align:right;font-family:'JetBrains Mono',monospace}
+#scTradeLive .zt small{color:var(--muted)}
+#scTradeLive .st-mu{color:var(--muted)}
+#scTradeLive .st-lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:10px 0}
+#scTradeLive .st-lv div{background:var(--panel-2,rgba(130,146,170,.08));border-radius:10px;padding:8px 10px;font-size:11px;color:var(--muted)}
+#scTradeLive .st-lv b{display:block;font-size:14px;color:var(--text);font-family:'JetBrains Mono',monospace}
+html body.ds{--bg:#eceef4;--panel:#fff;--panel-2:#f5f6fb;--panel-3:#eef0f8;--line:#e5e8f0;--line-soft:#eff1f6;
+  --text:#2b2e3b;--muted:#8a90a2;--cyan:#4f3be8;--cyan-dim:#3f2fd0;--gold:#4f3be8;
+  --bull:#16a34a;--bear:#e5484d;--warn:#d97706;--radius:10px;--ind:#4f3be8;--ind-d:#3f2fd0;--ind-l:#ece9fd;
+  --sbw:232px;
+  background:var(--bg)!important;color:var(--text)!important;
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif!important;
+  padding:0!important;-webkit-text-size-adjust:100%;}
+html body.ds *{scrollbar-width:thin}
+html body.ds #aresSidebar3D{position:fixed!important;top:0!important;left:0!important;bottom:0!important;right:auto!important;
+  width:var(--sbw)!important;height:100%!important;max-width:86vw;
+  transform:translateX(-104%)!important;
+  display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:2px!important;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 14px calc(20px + env(safe-area-inset-bottom,0px))!important;
+  border:0!important;border-radius:0!important;
+  background:linear-gradient(180deg,#5643f2,#4b38e2)!important;
+  box-shadow:none!important;perspective:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  z-index:120!important;overflow-y:auto;transition:transform .25s ease,box-shadow .25s ease;}
+html body.ds.sb-open #aresSidebar3D{transform:none!important;box-shadow:0 0 50px rgba(20,10,90,.4)!important}
+html body.ds #aresSidebar3D .sb-brand{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;color:#fff;font-weight:800;font-size:21px;letter-spacing:.3px}
+html body.ds #aresSidebar3D .sb-logo{width:34px;height:34px;border-radius:10px;background:#fff;color:var(--ind);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+html body.ds #aresSidebar3D .sb-brand small{display:block;font-size:10px;font-weight:500;opacity:.7;letter-spacing:.06em;margin-top:1px}
+html body.ds #aresSidebar3D .sb-close{margin-left:auto;width:34px!important;height:34px!important;padding:0!important;justify-content:center!important;border-radius:8px!important;background:rgba(255,255,255,.14)!important;color:#fff!important;font-size:16px!important}
+html body.ds #aresSidebar3D .sb-label{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);padding:16px 12px 6px;font-weight:600}
+html body.ds #aresSidebar3D button[data-t]{flex:none!important;max-width:none!important;width:100%!important;height:44px!important;margin:0!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:14px!important;padding:0 12px!important;
+  border:0!important;border-radius:8px!important;background:transparent!important;color:#e7e3ff!important;
+  font:500 14px 'Inter',system-ui,sans-serif!important;letter-spacing:0!important;text-shadow:none!important;box-shadow:none!important;transform:none!important;text-align:left;}
+html body.ds #aresSidebar3D button[data-t] svg{width:18px!important;height:18px!important;filter:none!important;stroke-width:2!important}
+html body.ds #aresSidebar3D button[data-t]:hover{background:rgba(255,255,255,.12)!important;transform:none!important;color:#fff!important}
+html body.ds #aresSidebar3D button[data-t].on{background:rgba(255,255,255,.2)!important;color:#fff!important;font-weight:600!important}
+html body.ds #sbScrim{position:fixed;inset:0;background:rgba(22,16,70,.5);z-index:110;opacity:0;pointer-events:none;transition:opacity .2s}
+html body.ds.sb-open #sbScrim{opacity:1;pointer-events:auto}
+html body.ds header{position:sticky!important;top:0!important;z-index:60!important;
+  background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border:0!important;box-shadow:0 1px 0 var(--line),0 6px 18px rgba(36,36,90,.05)!important;
+  padding:calc(9px + env(safe-area-inset-top,0px)) 14px 9px!important;
+  display:flex!important;flex-wrap:nowrap!important;gap:10px!important;align-items:center!important;justify-content:space-between!important;min-height:56px;}
+html body.ds .hd-left{display:flex;align-items:center;gap:10px;min-width:0}
+html body.ds .hd-burger{width:38px;height:38px;border-radius:9px;border:0;background:var(--ind-l);color:var(--ind);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+html body.ds .hd-burger svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+html body.ds #pageTitle{font-size:19px;font-weight:600;color:#3a3e4e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}
+html body.ds .hd-right{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
+html body.ds .live-badge{background:var(--panel-2)!important;color:var(--muted)!important;padding:6px 11px!important;border-radius:20px!important;font-size:11px!important;white-space:nowrap}
+html body.ds .user-bar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;font-size:12px}
+html body.ds .user-bar>span:first-child{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){html body.ds .user-bar>span:first-child{display:none}
+html body.ds #liveStatus{display:none}
+html body.ds .live-badge{padding:9px!important}}
+html body.ds main{max-width:1180px!important;margin:0 auto!important;padding:14px 12px 70px!important;display:block!important}
+@media(min-width:1000px){html body.ds{padding-left:var(--sbw)!important}
+html body.ds #aresSidebar3D{transform:none!important;box-shadow:none!important}
+html body.ds .hd-burger,html body.ds #aresSidebar3D .sb-close,html body.ds #sbScrim{display:none!important}
+html body.ds main{padding:20px 22px 70px!important}}
+html body.ds .card,html body.ds #panelGold>div.card,html body.ds #panelAccount>div{background:#fff!important;background-image:none!important;border:0!important;border-radius:10px!important;
+  box-shadow:0 1px 3px rgba(32,36,80,.07),0 6px 18px rgba(32,36,80,.045)!important;color:var(--text)!important;}
+html body.ds .card{padding:16px!important;margin-top:14px}
+html body.ds .card:first-child{margin-top:0}
+html body.ds .card:hover{border-color:transparent!important}
+html body.ds .card-title{font-size:14px!important;font-weight:600!important;letter-spacing:0!important;text-transform:none!important;color:#555a6b!important;
+  border-bottom:0!important;padding-bottom:0!important;margin-bottom:12px!important;}
+html body.ds .card-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+html body.ds .pill{background:var(--panel-2)!important;border:0!important;color:#5b6073!important}
+html body.ds .zone{background:var(--panel-2)!important;border:0!important;border-left:3px solid transparent!important}
+html body.ds .zone.bull{border-left-color:var(--bull)!important}
+html body.ds .zone.bear{border-left-color:var(--bear)!important}
+html body.ds .meta b{color:var(--text)}
+html body.ds .btn,html body.ds .month-tab{border-radius:8px!important;border:1px solid #dcdfea!important;background:#fff!important;color:#4a4f62!important;box-shadow:none!important;font-weight:600;}
+html body.ds .btn.primary,html body.ds .month-tab.active{background:var(--ind)!important;color:#fff!important;border-color:var(--ind)!important;box-shadow:0 6px 14px rgba(79,59,232,.25)!important;}
+html body.ds input,html body.ds select,html body.ds textarea{background:#fff!important;color:var(--text)!important;border:1px solid #dcdfea!important;border-radius:8px!important;}
+html body.ds input:focus,html body.ds select:focus{outline:none;border-color:var(--ind)!important;box-shadow:0 0 0 3px rgba(79,59,232,.12)}
+html body.ds .ok{color:var(--bull)}
+html body.ds .no{color:var(--bear)}
+html body.ds table{border-collapse:collapse;width:100%}
+html body.ds th{background:#fff!important;color:#444a5c!important;font-size:12px!important;font-weight:700!important;text-transform:none!important;letter-spacing:0!important;border:1px solid #e3e5ee!important;padding:9px 8px!important;position:static}
+html body.ds td{border:1px solid #e3e5ee!important;padding:9px 8px!important;color:#5b6073}
+html body.ds tbody tr:nth-child(odd) td,html body.ds table tr:nth-child(even) td{background:#efecfd}
+html body.ds #aresSidebar3D .sb-close{flex:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:34px!important;height:34px!important;min-width:34px;padding:0!important;margin:0 0 0 auto!important;border:0!important;border-radius:8px!important;background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:none!important;transform:none!important;text-shadow:none!important;font:600 15px/1 'Inter',system-ui,sans-serif!important;cursor:pointer}
+html body.ds #aresSidebar3D .sb-brand>div{flex:1;min-width:0}
+html body.ds #aresSidebar3D .sb-brand small{font-size:9px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.ds #panelAccount>div{box-shadow:0 1px 3px rgba(32,36,80,.07),0 6px 18px rgba(32,36,80,.045)!important;background:#fff!important;border:0!important;border-radius:10px!important;margin-bottom:12px}
+html body.ds #panelAccount>#cmptBody{background:none!important;box-shadow:none!important;padding:0!important}
+html body.ds .bt-bar{height:8px;border-radius:6px;background:#e6e8f0;overflow:hidden}
+html body.ds .bt-bar i{display:block;height:100%;width:0;background:var(--ind);border-radius:6px;transition:width .4s}
+@media(min-width:1000px){html body.ds #aresSidebar3D .sb-close{display:none!important}}
+</style>
+<style>
+#scalperPanel .rk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+#scalperPanel .rk-grid label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted)}
+#scalperPanel .rk-grid input,#scalperPanel .rk-grid select{width:100%;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--text);font-size:14px;font-family:inherit}
+.bt-bar{height:6px;border-radius:9px;background:var(--panel-2);overflow:hidden;margin-top:10px}.bt-bar i{display:block;height:100%;width:0;background:var(--bull)}
+.kpis3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpis3 div{background:var(--panel-2);border-radius:10px;padding:8px 10px}.kpis3 span{display:block;font-size:11px;color:var(--muted)}.kpis3 b{font-size:15px}
+.row-b{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.warnbox{background:rgba(229,72,77,.12);border:1px solid var(--bear);color:var(--bear);border-radius:10px;padding:7px 9px;font-size:12px;margin-top:8px}
+.zbox{background:var(--panel-2);border-radius:12px;padding:10px;margin-top:8px}
+.ztag{font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(130,146,170,.18);color:var(--muted)}.ztag.hi{background:rgba(22,163,74,.16);color:var(--bull)}.ztag.no{background:rgba(229,72,77,.16);color:var(--bear)}
+.cmpt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+</style>
+</head>
+<body class="ds">
+<div id="appRoot">
+<aside id="aresSidebar3D" aria-label="Navigation">
+  <div class="sb-brand"><span class="sb-logo">S</span><div>SCALP BOT<small>M5 cassure + OB · M1 · Gold</small></div><button type="button" class="sb-close" id="sbClose" aria-label="Fermer le menu">✕</button></div>
+  <div class="sb-label">Trading</div>
+  <button type="button" class="on" data-t="tabPanelGold" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V5M9 13h.01M15 13h.01M9.5 16h5"/><circle cx="12" cy="4" r="1"/></svg><span>Robot</span></button>
+  <button type="button" data-t="tabPanelZones" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="5" rx="1"/><rect x="4" y="14" width="16" height="5" rx="1"/></svg><span>Zones</span></button>
+  <button type="button" data-t="tabPanelTrade" id="sbTradeBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></svg><span>Trade</span></button>
+  <div class="sb-label">Gestion</div>
+  <button type="button" data-t="tabPanelAccount" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5M15 4v5M7 9h10v4a5 5 0 01-10 0zM12 18v3"/></svg><span>Compte</span></button>
+</aside>
+<div id="sbScrim"></div>
+
+<header>
+  <div class="hd-left"><button type="button" class="hd-burger" id="sbOpen" aria-label="Ouvrir le menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button><h1 id="pageTitle">SMC Bot</h1></div>
+  <div class="hd-right"><div class="live-badge"><span class="live-dot off" id="liveDot"></span><span id="liveStatus">Connexion…</span></div><div class="user-bar" id="userBar"></div></div>
+</header>
+
+<main>
+  <div class="pill-tabs" style="display:flex;gap:8px;margin-bottom:14px">
+    <button class="month-tab active" id="tabPanelGold" style="flex:1">🤖 ROBOT</button>
+    <button class="month-tab" id="tabPanelZones" style="flex:1">📍 ZONES</button>
+    <button class="month-tab" id="tabPanelTrade" style="flex:1">📈 TRADE</button>
+    <button class="month-tab" id="tabPanelAccount" style="flex:1">🔌 COMPTE</button>
+  </div>
+
+  <!-- ===== ROBOT ===== -->
+  <div id="panelGold">
+    <section id="scalperPanel" aria-label="SMC">
+      <div class="card" style="margin-top:6px">
+        <div class="sc-hero"><div><h2 class="sc-title">SCALP BOT</h2><p class="sc-sub">M5 cassure + OB M5 · OB touché → M1 OB (reversal) · non touché → cassure High/Low M1 (continuation) · 2 positions TP1 / TP2 + BE · Gold · cTrader</p></div><span class="sc-badge" id="sc_badge"><i></i><b id="sc_badgeTxt">Connexion…</b></span></div>
+        <button type="button" class="sc-big" id="sc_toggle" style="margin-top:14px" disabled>Activer le robot</button>
+        <div class="sc-info" id="sc_info">Connexion au serveur…</div>
+        <div class="sc-msg" id="sc_msg"></div>
+        <div class="kpis3" style="margin-top:10px"><div><span>P/L du jour</span><b id="k_pl">—</b></div><div><span>Trades</span><b id="k_tr">—</b></div><div><span>Win % (TP)</span><b id="k_win">—</b></div></div>
+        <button type="button" class="btn" id="sc_stop" style="margin-top:10px;width:100%;color:var(--bear)">Arrêt d’urgence (tout fermer)</button>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-title">Réglages <small style="font-weight:400;color:var(--muted)">· 2 trades par jour maximum</small></div>
+        <div class="rk-grid">
+          <label>RR (1:x)<input type="number" id="c_rr" step="0.5" min="1"></label>
+          <label>Risque par trade (%)<input type="number" id="c_rb" step="0.1"></label>
+          <label>Perte max / jour (%)<input type="number" id="c_dl" step="0.5"></label>
+        </div>
+        <button type="button" class="btn primary" id="c_save" style="margin-top:12px;width:100%">Enregistrer</button>
+        <div class="sc-msg" id="c_msg" style="margin-top:6px;min-height:16px"></div>
+        <div class="sc-info">Lot automatique selon le setup (risque % ÷ distance du SL). Avec un petit capital, si le lot minimal du broker dépasse ce risque, le robot prend quand même le trade avec le lot minimal et affiche le risque réel.</div>
+      </div>
+      <div class="card" style="margin-top:14px" id="bt_card">
+        <div class="card-title">Backtest <small style="font-weight:400;color:var(--muted)">· données M1 réelles du broker · 2 trades/jour max</small></div>
+        <div class="rk-grid"><label>Période<select id="bt_months"><option value="90">90 jours</option><option value="60">60 jours</option><option value="30" selected>30 jours</option><option value="14">14 jours</option><option value="7">7 jours</option></select></label><label>Capital ($)<input type="number" id="bt_cap" value="1000" step="10"></label><label>Risque / trade (%)<input type="number" id="bt_risk" value="1" step="0.1"></label></div>
+        <button type="button" class="btn primary" id="bt_run" style="margin-top:12px;width:100%">Lancer le backtest</button>
+        <div class="bt-bar"><i id="bt_bar"></i></div>
+        <div class="sc-msg" id="bt_msg" style="margin-top:8px;min-height:16px"></div>
+        <div class="sc-info" id="bt_ch"></div>
+        <div id="bt_out" style="overflow-x:auto;margin-top:8px"></div>
+        <div class="sc-info" id="bt_pair_t" style="margin-top:10px"></div><div id="bt_pair" style="overflow-x:auto"></div>
+        <div class="sc-info" id="bt_note"></div>
+      </div>
+      <div class="card" style="margin-top:14px"><div class="card-title">Journal du robot</div><div id="sc_logs" style="max-height:260px;overflow:auto"></div></div>
+    </section>
+  </div>
+
+  <div id="scTradeLive">
+  <!-- ===== ZONES ===== -->
+  <div id="panelZones" style="display:none">
+    <div class="card" style="margin-top:6px"><div class="card-title">Setup M5 en cours · OB M5</div>
+      <div class="sc-info">Cassure M5 = une bougie M5 clôture au-delà du dernier swing high (BUY) ou swing low (SELL). L’OB M5 est tracé, puis : OB M5 touché → OB M1 → ordre limit (reversal) ; OB M5 non touché → cassure du High/Low M1 → entrée marché (continuation).</div></div>
+    <div id="zn_body"></div>
+  </div>
+
+  <!-- ===== TRADE ===== -->
+  <div id="panelTrade" style="display:none">
+    <div class="card" style="margin-top:6px"><div class="row-b"><div class="card-title" style="margin:0">Trade live</div><span class="st-live off" id="st_liveTag"><i></i> …</span></div><div class="st-kpis" id="st_kpis" style="margin-top:10px"></div><div class="sc-msg" id="st_msg" style="min-height:16px"></div></div>
+    <div id="st_pairs" style="margin-top:12px"></div>
+    <div class="card" style="margin-top:12px"><div class="card-title">Résultats par paire</div><div style="overflow-x:auto" id="st_stats"></div></div>
+    <div class="card" style="margin-top:12px"><div class="card-title">Historique</div><div style="overflow-x:auto" id="st_hist"></div></div>
+  </div>
+
+  </div><!-- /scTradeLive -->
+
+  <!-- ===== COMPTE ===== -->
+  <div id="panelAccount" style="display:none"><div id="cmptBody"><div class="card" style="padding:14px;color:var(--muted)">Chargement du compte…</div></div></div>
+
+  <p class="footer-note">Scalp Bot · cassure M5 + OB M5 · confirmation M1 · SL 50–100 pips · 2 positions (TP1 50 % + TP2 RR fixe) · risque par position · BE après TP1 · 2 trades/jour max.<br>Aucun profit n’est garanti. Tester d’abord sur un compte DEMO.</p>
+</main>
+</div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (i) { return document.getElementById(i); }, KN = 'ares_mentor_api_key';
+var S = null, errKey = false, btId = null, btT = null, formOk = false, inflight = false, cmsg = '';
+var PN = { XAUUSD: 'GOLD' }, MODE = { ALL: 'Reversal + Continuation', REVERSAL: 'Reversal', CONTINUATION: 'Continuation' }, lastErr = '';
+function key() { try { return localStorage.getItem(KN) || ''; } catch (e) { return ''; } }
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function f(x, d) { return x == null || isNaN(x) ? '—' : Number(x).toFixed(d == null ? 2 : d); }
+function px(x) { return x == null || isNaN(x) ? '—' : Number(x).toFixed(Math.abs(x) > 100 ? 2 : 5); }
+function money(v) { if (v == null || isNaN(v)) return '—'; v = Number(v); return (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toFixed(2); }
+function cls(v) { return v > 0 ? 'sc-up' : v < 0 ? 'sc-dn' : ''; }
+function tag(side) { return side ? '<span class="st-tag ' + (side === 'BUY' ? 'b' : 's') + '">' + esc(side) + '</span>' : ''; }
+function api(path, method, body) {
+  var o = { method: method || 'GET', cache: 'no-store', headers: {} }, k = key(); if (k) o.headers['x-api-key'] = k;
+  if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+  return fetch(path, o).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+    if (r.status === 401) { var e = new Error('key'); e.key = true; throw e; }
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('Erreur ' + r.status));
+    return j; }); });
+}
+function ask() { var k = (prompt('Clé MENTOR_API_KEY du serveur :') || '').trim(); if (k) { try { localStorage.setItem(KN, k); } catch (e) {} errKey = false; load(); } }
+function setHtml(el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }
+function msg(id, t, bad) { var e = $(id); if (e) { e.textContent = t || ''; e.className = 'sc-msg' + (bad ? ' err' : ''); } }
+
+/* ---------- menu + onglets (même comportement que le site d'origine) ---------- */
+var MAP = { tabPanelGold: 'panelGold', tabPanelZones: 'panelZones', tabPanelTrade: 'panelTrade', tabPanelAccount: 'panelAccount' };
+var TITLES = { tabPanelGold: 'Scalp Bot', tabPanelZones: 'Zones', tabPanelTrade: 'Trade', tabPanelAccount: 'Compte' };
+function openMenu(o) { document.body.classList.toggle('sb-open', !!o); }
+function show(tab) {
+  Object.keys(MAP).forEach(function (t) { var p = $(MAP[t]), b = $(t); if (p) p.style.display = t === tab ? 'block' : 'none'; if (b) b.classList.toggle('active', t === tab); });
+  Array.prototype.forEach.call(document.querySelectorAll('#aresSidebar3D button[data-t]'), function (b) { var on = b.getAttribute('data-t') === tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+  var h = $('pageTitle'); if (h) h.textContent = TITLES[tab] || 'SMC Bot';
+  try { localStorage.setItem('smc_tab', tab); } catch (e) {}
+  window.scrollTo(0, 0); if (tab === 'tabPanelAccount') acc();
+}
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  if (t.closest('#sbOpen')) return openMenu(true);
+  if (t.closest('#sbClose') || t.closest('#sbScrim')) return openMenu(false);
+  var el = t.closest('#aresSidebar3D button[data-t], .pill-tabs button');
+  if (el) { var tab = el.getAttribute('data-t') || el.id; if (MAP[tab]) { show(tab); openMenu(false); } return; }
+  var c = t.closest('[data-cancel]');
+  if (c) { var s = c.getAttribute('data-cancel'); if (!confirm('Confirmer pour ' + (PN[s] || s) + ' ?')) return; c.disabled = true; api('/api/smc/cancel', 'POST', { symbol: s }).then(function () { load(); }).catch(function (er) { msg('st_msg', er.message, true); c.disabled = false; }); return; }
+  var a = t.closest('#cmptBody [data-c]');
+  if (a) { var act = a.getAttribute('data-c'), id = a.getAttribute('data-id'), done = function () { cmsg = ''; acc(); load(); }, fail = function (x) { cmsg = 'Échec : ' + (x && x.message); acc(); };
+    if (act === 'connect') return api('/api/ctrader/connect-url').then(function (j) { window.location.href = j.url; }).catch(fail);
+    if (act === 'reconnect') return api('/api/ctrader/reconnect', 'POST', {}).then(done).catch(fail);
+    if (act === 'disconnect') { if (!confirm('Déconnecter le compte cTrader ?')) return; return api('/api/ctrader/disconnect', 'POST', {}).then(done).catch(fail); }
+    if (act === 'acc') return api('/api/ctrader/account', 'POST', { accountId: id }).then(done).catch(fail); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openMenu(false); });
+
+/* ---------- rendu ---------- */
+function fillForm(c) { if (formOk) return; formOk = true; $('c_rr').value = c.rr; $('c_rb').value = c.risk; $('c_dl').value = c.maxDailyLossPct; $('bt_cap').value = c.btCapital; $('bt_risk').value = c.btRisk; $('bt_months').value = String(c.btDays); }
+function levelCard(p) {
+  var t = p.trade, live = !!t; var stc = p.phase === 'OPEN' || p.phase === 'BE' ? 'b' : 's';
+  var body = t ? '<div class="st-lv"><div>Entrée<b>' + px(t.entry) + '</b></div><div>SL<b>' + px(t.sl) + '</b></div><div>TP1 (50 %)<b>' + px(t.tp1) + '</b></div><div>TP2 (1:' + t.rr + ')<b>' + px(t.tp) + '</b></div><div>Lot (2 × ' + t.legLots + ')<b>' + t.lots + '</b></div><div>Risque / position<b>' + f(t.realRiskPct, 1) + ' %</b></div></div>'
+    + (t.minLotForced ? '<div class="warnbox">Lot minimal du broker : le risque réel par position (' + f(t.realRiskPct, 1) + ' %) dépasse le risque prévu (' + t.riskPct + ' %). Risque total : ' + f(t.risk$) + ' $.</div>' : '')
+    + '<button type="button" class="btn" data-cancel="' + esc(p.symbol) + '" style="margin-top:8px;color:var(--bear)">' + (p.phase === 'PENDING' ? 'Annuler les ordres' : 'Fermer les 2 positions') + '</button>' : '';
+  return '<div class="card st-bk" style="margin-bottom:10px"><div class="st-head"><span class="st-sym">' + esc(PN[p.symbol] || p.symbol) + ' ' + (t ? tag(t.dir) + ' <small class="st-mu">' + esc(t.type) + '</small> ' : '') + '<span class="st-tag ' + stc + '">' + esc(p.state) + '</span></span></div><div class="sc-info" style="margin-top:4px">' + esc(p.info) + (p.broker ? ' · ' + esc(p.broker) : '') + ' · ' + p.today + '/2 trades aujourd’hui</div>' + body + '</div>';
+}
+function setupCard(p) {
+  var s = p.setup, h = '<div class="card" style="margin-top:12px"><div class="row-b"><div class="card-title" style="margin:0">' + esc(PN[p.symbol] || p.symbol) + '</div><span class="sc-info" style="margin:0">prix ' + px(p.price) + '</span></div>';
+  h += '<div class="sc-info" style="margin-top:8px"><b>' + esc(p.stage ? p.stage.label : '') + '</b></div>';
+  if (s) h += '<div class="zbox"><div class="row-b"><b class="' + (s.dir === 'BUY' ? 'sc-up' : 'sc-dn') + '">' + s.dir + ' · OB M5 ' + px(s.ob5.lo) + ' – ' + px(s.ob5.hi) + '</b><span class="ztag ' + (s.touched ? 'hi' : '') + '">' + (s.touched ? 'OB TOUCHÉ' : 'OB NON TOUCHÉ') + '</span></div><div class="sc-info" style="margin-top:6px">Niveau cassé (M5) : <b>' + px(s.level) + '</b></div></div>';
+  else h += '<div class="sc-info" style="margin-top:8px">Aucune cassure M5 récente.</div>';
+  if (p.stage && p.stage.detail) h += '<div class="sc-info" style="margin-top:6px">' + esc(p.stage.detail) + '</div>';
+  return h + '</div>';
+}
+function render() {
+  var s = S, dot = $('liveDot'), ls = $('liveStatus');
+  if (errKey || !s) {
+    var b = $('sc_badge'); b.className = 'sc-badge'; $('sc_badgeTxt').textContent = errKey ? 'Clé requise' : 'Connexion…';
+    var t = $('sc_toggle'); t.disabled = !errKey; t.textContent = errKey ? 'Saisir la clé serveur' : 'Activer le robot'; t.onclick = errKey ? ask : null;
+    $('sc_info').textContent = errKey ? 'La clé du serveur est requise pour piloter le robot.' : (lastErr ? 'Serveur : ' + lastErr : 'Connexion au serveur…'); dot.className = 'live-dot off'; ls.textContent = errKey ? 'clé requise' : '…'; return;
+  }
+  dot.className = 'live-dot' + (s.connected ? '' : ' off'); ls.textContent = s.state;
+  var badge = $('sc_badge'); badge.className = 'sc-badge' + (s.active ? ' on' : (s.connected ? '' : ' warn')); $('sc_badgeTxt').textContent = s.state;
+  var tg = $('sc_toggle'); tg.disabled = false; tg.className = 'sc-big' + (s.active ? ' on' : ''); tg.textContent = s.active ? 'Arrêter le robot' : 'Activer le robot';
+  tg.onclick = function () { tg.disabled = true; api('/api/smc/active', 'POST', { active: !s.active }).then(function () { msg('sc_msg', ''); load(); }).catch(function (er) { tg.disabled = false; msg('sc_msg', er.message, true); }); };
+  $('sc_info').innerHTML = s.connected ? ('Solde ' + (s.balance == null ? '—' : '$' + f(s.balance)) + ' · RR <b>1:' + s.config.rr + '</b> · 2 positions (TP1 50 % · TP2) · risque <b>' + s.config.risk + ' %</b> chacune · BE après TP1 · max <b>2</b> trades/jour') : 'cTrader non connecté : va dans l’onglet Compte.';
+  $('k_pl').innerHTML = '<span class="' + cls(s.dayPnl) + '">' + money(s.dayPnl) + '</span>'; $('k_tr').textContent = s.total.trades; $('k_win').textContent = s.total.trades ? s.total.winTp + ' %' : '—';
+  fillForm(s.config);
+  $('sc_stop').onclick = function () { if (confirm('Fermer tout et arrêter le robot ?')) api('/api/smc/emergency', 'POST', {}).then(load).catch(function (er) { msg('sc_msg', er.message, true); }); };
+  var lg = s.logs || []; setHtml($('sc_logs'), lg.length ? lg.map(function (l) { return '<div class="sc-info" style="margin:0 0 4px"><span class="st-mu">' + esc(l.t.slice(11, 19)) + '</span> ' + esc(l.msg) + '</div>'; }).join('') : '<div class="sc-info">Aucun événement.</div>');
+  setHtml($('zn_body'), s.pairs.map(setupCard).join(''));
+  // trade
+  var t = s.total, lv = $('st_liveTag'); lv.className = 'st-live' + (s.connected && s.active ? '' : ' off'); lv.lastChild.nodeValue = s.connected ? (s.active ? ' LIVE' : ' ARRÊTÉ') : ' NON CONNECTÉ';
+  setHtml($('st_kpis'), [['Solde', '<b>' + (s.balance == null ? '—' : '$' + f(s.balance)) + '</b>'], ['P/L jour', '<b class="' + cls(s.dayPnl) + '">' + money(s.dayPnl) + '</b>'], ['P/L total', '<b class="' + cls(t.pnl) + '">' + money(t.pnl) + '</b>'], ['Trades', '<b>' + t.trades + '</b>'], ['Win rate (TP1 atteint)', '<b>' + (t.trades ? t.winBe + ' %' : '—') + '</b>'], ['Win % (TP1+TP2)', '<b>' + (t.trades ? t.winTp + ' %' : '—') + '</b>'], ['RR total', '<b class="' + cls(t.rTotal) + '">' + (t.rTotal > 0 ? '+' : '') + f(t.rTotal) + ' R</b>']].map(function (x) { return '<div class="st-kpi"><span>' + x[0] + '</span>' + x[1] + '</div>'; }).join(''));
+  setHtml($('st_pairs'), s.pairs.map(levelCard).join(''));
+  var row = function (n, x, bold) { var b1 = bold ? '<b>' : '', b2 = bold ? '</b>' : ''; return '<tr><td>' + b1 + n + b2 + '</td><td class="r">' + x.trades + '</td><td class="r">' + f(x.winTp, 1) + '</td><td class="r">' + f(x.winBe, 1) + '</td><td class="r">' + x.tp + '</td><td class="r">' + x.be + '</td><td class="r">' + x.sl + '</td><td class="r ' + cls(x.rTotal) + '">' + f(x.rTotal) + '</td><td class="r ' + cls(x.pnl) + '">' + money(x.pnl) + '</td></tr>'; };
+  setHtml($('st_stats'), '<table class="zt" style="min-width:520px"><thead><tr><th>Paire</th><th class="r">Trades</th><th class="r">Win % TP1+TP2</th><th class="r">Win rate (TP1)</th><th class="r">TP</th><th class="r">BE</th><th class="r">SL</th><th class="r">RR total</th><th class="r">P/L</th></tr></thead><tbody>' + s.pairs.map(function (p) { return row(esc(PN[p.symbol] || p.symbol), p.stats); }).join('') + row('TOTAL', t, true) + '</tbody></table>');
+  var h = s.history || [];
+  setHtml($('st_hist'), h.length ? '<table class="zt" style="min-width:420px"><thead><tr><th>Fermé</th><th>Paire</th><th>Sens</th><th class="r">Entrée</th><th>Résultat</th><th class="r">P/L</th></tr></thead><tbody>' + h.slice(0, 25).map(function (x) { var d = new Date(x.closedAt); return '<tr><td>' + d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</td><td><b>' + esc(PN[x.symbol] || x.symbol) + '</b></td><td>' + tag(x.dir) + '</td><td class="r">' + px(x.entry) + '</td><td>' + esc(x.res) + '</td><td class="r ' + cls(x.pnl) + '">' + money(x.pnl) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="sc-info">Aucun trade clôturé.</div>');
+  if (s.rows && !$('bt_out').innerHTML) showBt(s.rows, s.chosen, s.btMeta, s.btMeta ? 'Capital ' + s.btMeta.capital + ' $ · risque ' + s.btMeta.risk + ' % · ' + s.btMeta.days + ' jours · spread inclus, commission non incluse · peut être plus beau que la réalité.' : '');
+  if (s.job && s.job.status === 'run' && !btId) { btId = s.job.id; $('bt_run').disabled = true; btPoll(); }
+}
+function load() {
+  if (!key()) { errKey = true; S = null; render(); return; }
+  if (inflight) return; inflight = true;
+  api('/api/smc/status').then(function (j) { S = j; errKey = false; lastErr = ''; inflight = false; try { render(); } catch (re) { lastErr = 'affichage : ' + (re && re.message); console.error(re); } }).catch(function (e) { inflight = false; if (e.key) { errKey = true; S = null; } else { S = null; lastErr = (e && e.message) || 'injoignable'; } render(); });
+}
+$('c_save').onclick = function () { var n = function (i) { return Number($(i).value); }; api('/api/smc/config', 'POST', { rr: n('c_rr'), risk: n('c_rb'), maxDailyLossPct: n('c_dl'), btCapital: n('bt_cap'), btRisk: n('bt_risk') }).then(function () { msg('c_msg', 'Enregistré'); load(); }).catch(function (e) { msg('c_msg', e.message, true); }); };
+
+/* ---------- backtest ---------- */
+var BT = { rows: null, chosen: null, sel: 0 };
+function showBt(rows, chosen, meta, note) {
+  BT.rows = rows; BT.chosen = null; BT.sel = 0; $('bt_ch').innerHTML = '';
+  drawBt();
+  if (note) $('bt_note').textContent = note;
+}
+function drawBt() {
+  var r = (BT.rows || [])[0]; if (!r) { $('bt_out').innerHTML = ''; $('bt_pair_t').textContent = ''; $('bt_pair').innerHTML = ''; return; }
+  var t = r.total, line = function (n, x) { return '<tr><td>' + n + '</td><td class="r">' + x.trades + '</td><td class="r">' + f(x.winBe, 1) + ' %</td><td class="r">' + x.tp + '</td><td class="r">' + x.be + '</td><td class="r">' + x.sl + '</td><td class="r ' + cls(x.rTotal) + '">' + (x.rTotal > 0 ? '+' : '') + f(x.rTotal) + ' R</td><td class="r ' + cls(x.pnl) + '">' + money(x.pnl) + '</td></tr>'; };
+  $('bt_out').innerHTML = '<table class="zt" style="min-width:540px"><thead><tr><th>Setup</th><th class="r">Trades</th><th class="r">Win rate (TP1)</th><th class="r">TP1+TP2</th><th class="r">TP1+BE</th><th class="r">SL</th><th class="r">RR total</th><th class="r">P/L</th></tr></thead><tbody>'
+    + line('OB M5 touché → Reversal', t.reversal) + line('OB M5 non touché → Continuation', t.continuation) + line('<b>TOTAL</b> · RR 1:' + r.rr, t) + '</tbody></table>';
+  $('bt_pair_t').innerHTML = 'Win rate <b>' + f(t.winBe, 1) + ' %</b> · RR total <b>' + (t.rTotal > 0 ? '+' : '') + f(t.rTotal) + ' R</b> · <b>' + t.perWeek + '</b> trades/semaine · gagnant = TP1 atteint (la position 2 finit en BE ou en TP2) · R = risque d’une position'; $('bt_pair').innerHTML = '';
+}
+document.addEventListener('click', function (e) { var tr = e.target && e.target.closest && e.target.closest('tr[data-bt]'); if (tr && BT.rows) { BT.sel = Number(tr.getAttribute('data-bt')); drawBt(); } });
+function btPoll() {
+  api('/api/smc/backtest/' + btId).then(function (j) {
+    $('bt_bar').style.width = Math.round((j.progress || 0) * 100) + '%'; msg('bt_msg', j.status === 'error' ? 'Erreur : ' + j.error : j.msg, j.status === 'error');
+    if (j.status === 'run') { btT = setTimeout(btPoll, 2500); return; }
+    $('bt_run').disabled = false; btId = null; if (j.result) { showBt(j.result.rows, j.result.chosen, j.result.meta, j.result.note); load(); }
+  }).catch(function (e) { if (e.key) { $('bt_run').disabled = false; btId = null; return; } btT = setTimeout(btPoll, 4000); });
+}
+$('bt_run').onclick = function () { var b = this; b.disabled = true; $('bt_out').innerHTML = ''; $('bt_note').textContent = ''; clearTimeout(btT); api('/api/smc/backtest', 'POST', { days: Number($('bt_months').value), capital: Number($('bt_cap').value), risk: Number($('bt_risk').value) }).then(function (j) { btId = j.id; btPoll(); }).catch(function (e) { msg('bt_msg', e.key ? 'Clé serveur requise.' : e.message, true); b.disabled = false; }); };
+
+/* ---------- compte cTrader (même présentation que le site d'origine) ---------- */
+var GRID = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0';
+var BTN = 'flex:1 1 140px;min-height:46px;border-radius:12px;border:1px solid var(--cyan);background:transparent;color:var(--cyan);font-weight:800;font-family:inherit;font-size:13px;cursor:pointer';
+function pill(t, c) { return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid ' + c + ';color:' + c + '">' + esc(t) + '</span>'; }
+function tile(v, l, c) { return '<div style="background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;min-width:0"><b style="display:block;font-size:16px;color:' + (c || 'inherit') + '">' + v + '</b><span style="font-size:10px;color:var(--muted);text-transform:uppercase">' + l + '</span></div>'; }
+function drawAccount(c, err) {
+  var box = $('cmptBody'); if (!box) return;
+  var h = '<div class="card" style="padding:14px"><div style="font-weight:800;letter-spacing:.06em;margin-bottom:8px">🔌 COMPTE cTRADER</div>';
+  if (err) h += '<div style="padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted)">' + (err === 'key' ? 'Clé serveur requise : <a href="#" id="askKey">saisir MENTOR_API_KEY</a>.' : 'Serveur injoignable : nouvel essai…') + '</div>';
+  else {
+    var ok = c.status === 'CONNECTED', pend = c.configured === false, s = S, open = s ? s.pairs.filter(function (p) { return p.phase === 'OPEN' || p.phase === 'BE'; }).length : 0;
+    h += '<div style="line-height:1.8">Statut : ' + pill(ok ? 'CONNECTED' : (pend ? 'PENDING / NOT CONNECTED' : (c.status || 'DISCONNECTED')), ok ? '#16a34a' : (pend ? '#d97706' : '#e5484d')) + (ok ? ' · Environnement : ' + pill(c.isLive ? 'LIVE' : 'DEMO', c.isLive ? '#e5484d' : '#16a34a') : '') + '</div>';
+    if (c.message) h += '<div style="margin:6px 0;color:var(--muted);font-size:12px">' + esc(c.message) + '</div>';
+    h += '<div style="' + GRID + '">' + tile(ok ? money(c.balance).replace('+', '') : '—', 'Balance') + tile(ok && s ? money(s.dayPnl) : '—', 'P/L du jour', ok && s ? (s.dayPnl > 0 ? '#16a34a' : s.dayPnl < 0 ? '#e5484d' : '') : '') + tile(ok ? String(open) : '—', 'Positions robot') + '</div>';
+    if (cmsg) h += '<div style="padding:10px;border-radius:10px;background:var(--panel-2);margin-bottom:8px">' + esc(cmsg) + '</div>';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="' + BTN + ';background:linear-gradient(135deg,#4f3be8,#6d5cf0);color:#fff;border-color:transparent" data-c="connect">🔌 Connect cTrader</button><button type="button" style="' + BTN + '" data-c="reconnect">↻ Reconnect</button><button type="button" style="' + BTN + ';color:#e5484d;border-color:#e5484d" data-c="disconnect">Déconnecter</button></div>';
+    if ((c.accounts || []).length) h += '<div style="margin-top:10px;font-size:11px;color:var(--muted);text-transform:uppercase">Compte utilisé par le robot</div>' + c.accounts.map(function (a) { var cur = String(a.accountId) === String(c.accountId); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:12px"><span>' + esc(a.broker || '') + ' · ' + esc(a.login || a.accountId) + ' ' + pill(a.isLive ? 'RÉEL' : 'DEMO', a.isLive ? '#e5484d' : '#16a34a') + (cur ? ' ' + pill('choisi', '#16a34a') : '') + '</span>' + (cur ? '' : '<button type="button" style="' + BTN + ';flex:0 0 auto;min-height:38px;padding:0 14px" data-c="acc" data-id="' + esc(a.accountId) + '">Choisir</button>') + '</div>'; }).join('');
+    h += '<div style="margin-top:10px;font-size:10px;color:var(--muted)">Valeurs réelles cTrader uniquement · aucun solde simulé · utilise un compte DEMO pour tester</div>';
+  }
+  h += '</div>'; if (box._h !== h) { box._h = h; box.innerHTML = h; var k = $('askKey'); if (k) k.onclick = function (e) { e.preventDefault(); ask(); }; }
+}
+function acc() { var p = $('panelAccount'); if (!p || p.style.display === 'none') return; api('/api/ctrader/status').then(function (c) { drawAccount(c, ''); }).catch(function (e) { drawAccount(null, e && e.key ? 'key' : 'net'); }); }
+
+try { var t0 = localStorage.getItem('smc_tab'); if (/[?&]ctrader=/.test(location.search)) show('tabPanelAccount'); else if (t0 && MAP[t0] && t0 !== 'tabPanelGold') show(t0); } catch (e) {}
+load(); setInterval(function () { if (!document.hidden) { load(); acc(); } }, 2000);
+})();
+</script>
+</body>
+</html>
