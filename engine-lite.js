@@ -6,9 +6,10 @@
  */
 module.exports = function createEngineLite() {
   const cfg = { symbolsAllowed: ['XAUUSD', 'EURUSD'], split: { enabled: false } }, noop = () => {};
+  let acct = null;   // dernier état du compte (solde, equity, marge) : lu par le mode PROP FIRM
   return {
     getConfig: () => cfg, setConfig: () => cfg,
-    updateAccount: noop, setCandles: noop, setExecStatus: noop, execPending: noop, execCancelled: noop, execFail: noop, cancelLimit: noop,
+    updateAccount: a => { acct = Object.assign({ at: Date.now() }, a); }, getAccount: () => acct, setCandles: noop, setExecStatus: noop, execPending: noop, execCancelled: noop, execFail: noop, cancelLimit: noop,
     activeTrades: () => [], execNext: () => null, cancelNext: () => null, execAck: () => null, execResult: () => null, beTargets: () => [], sessionCloseDue: () => false,
     scalperTick: async () => {}, tick: async () => {}, update: async () => {},
     setAutoTrade: noop, setBlock: noop, setNews: noop, setNewsEvents: noop, updateNews: noop, pushNews: noop,
